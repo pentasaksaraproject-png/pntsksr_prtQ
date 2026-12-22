@@ -1,0 +1,45 @@
+# Libur bursa BEI (hari kerja saja; Sabtu/Minggu otomatis dilewati oleh skrip).
+# BERKAS INI DIBUAT OTOMATIS oleh libur/fetch_libur.py dari libur/libur.json. Jangan diubah manual.
+# cakupan: 2026-01-01 s/d 2027-12-31
+2026-01-01 Tahun Baru
+2026-01-16 Isra Mikraj
+2026-02-16 Cuti bersama Imlek
+2026-02-17 Tahun Baru Imlek
+2026-03-18 Cuti bersama Nyepi
+2026-03-19 Nyepi
+2026-03-20 Cuti bersama Idul Fitri
+2026-03-23 Cuti bersama Idul Fitri
+2026-03-24 Cuti bersama Idul Fitri
+2026-04-03 Wafat Yesus Kristus
+2026-05-01 Hari Buruh
+2026-05-14 Kenaikan Yesus Kristus
+2026-05-15 Cuti bersama Kenaikan Yesus Kristus
+2026-05-27 Idul Adha
+2026-05-28 Cuti bersama Idul Adha
+2026-06-01 Hari Lahir Pancasila
+2026-06-16 Tahun Baru Islam
+2026-08-17 Kemerdekaan RI
+2026-08-25 Maulid Nabi
+2026-12-24 Cuti bersama Natal
+2026-12-25 Natal
+2026-12-31 Libur bursa
+2027-01-01 Tahun Baru
+2027-01-05 Isra Mikraj
+2027-02-05 Cuti bersama Imlek
+2027-03-08 Nyepi
+2027-03-09 Cuti bersama Idul Fitri
+2027-03-10 Idul Fitri
+2027-03-11 Idul Fitri
+2027-03-12 Cuti bersama Idul Fitri
+2027-03-15 Cuti bersama Idul Fitri
+2027-03-25 Cuti bersama Wafat Yesus Kristus
+2027-03-26 Wafat Yesus Kristus
+2027-05-06 Kenaikan Yesus Kristus
+2027-05-17 Idul Adha
+2027-05-18 Cuti bersama Idul Adha
+2027-05-19 Cuti bersama Waisak
+2027-05-20 Waisak
+2027-06-01 Hari Lahir Pancasila
+2027-08-17 Kemerdekaan RI
+2027-12-24 Cuti bersama Natal
+2027-12-31 Libur bursa
