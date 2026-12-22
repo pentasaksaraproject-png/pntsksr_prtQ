@@ -1,0 +1,121 @@
+name: Perbarui data PortoQ
+
+# Satu workflow untuk semua data (folder yahoo dan carisaham).
+# - 08:00 dan 15:00 WIB : ringan, jadwal dividen dan aksi korporasi sahamidx saja.
+# - 19:00 WIB dan tombol "Run workflow": lengkap, ditambah dividen Yahoo dan laporan keuangan (Yahoo + carisaham.com).
+on:
+  schedule:
+    - cron: "0 1 * * *"
+    - cron: "0 8 * * *"
+    - cron: "0 12 * * *"
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+concurrency:
+  group: portoq-data-push
+  cancel-in-progress: false
+
+env:
+  PYTHONDONTWRITEBYTECODE: "1"
+  LENGKAP: ${{ github.event_name == 'workflow_dispatch' || github.event.schedule == '0 12 * * *' }}
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r yahoo/requirements.txt
+
+      - name: Siapkan skrip penyimpan
+        id: siap
+        run: |
+          cat > "$RUNNER_TEMP/simpan.sh" <<'SIMPAN_SELESAI'
+            #!/bin/bash
+            cd "$GITHUB_WORKSPACE"
+            git config user.name "portoq-bot"
+            git config user.email "portoq-bot@users.noreply.github.com"
+            # Jangan simpan file .pyc; lepas yang sudah terlanjur tercatat di repositori.
+            git rm -r -q --cached --ignore-unmatch yahoo/__pycache__ carisaham/__pycache__ tests/__pycache__ libur/__pycache__ __pycache__ || true
+            # Hapus sisa data investing.com dan idx.co.id dari repositori (sumber itu sudah tidak dipakai).
+          git rm -r -q --ignore-unmatch investing idx || true
+          git add -A yahoo carisaham libur
+            if git diff --cached --quiet; then echo "Tidak ada perubahan"; exit 0; fi
+            git commit -m "Perbarui data $(date -u +%F)"
+            # Buang sisa perubahan lain (mis. file .pyc dari uji parser) agar rebase tidak menolak "unstaged changes".
+            echo "Sisa perubahan di luar commit:"; git status --short | head -20 || true
+            git reset -q --hard HEAD
+            git clean -fdxq
+            # Bila ada commit lain masuk lebih dulu, hasil run ini menang atas file yang bentrok (data selalu dibuat ulang).
+            for i in 1 2 3 4; do
+              git fetch origin main
+              if git rebase -X theirs origin/main; then
+                git push origin HEAD:main && exit 0
+              else
+                git rebase --abort || true
+              fi
+              sleep $((i * 5))
+            done
+            echo "Gagal menyimpan setelah 4 percobaan"; exit 1
+          SIMPAN_SELESAI
+          chmod +x "$RUNNER_TEMP/simpan.sh"
+
+      - name: Uji parser
+        run: python -m unittest discover -s tests
+
+      - name: Libur bursa BEI
+        continue-on-error: true
+        run: python libur/fetch_libur.py
+
+      - name: Dividen Yahoo
+        if: env.LENGKAP == 'true'
+        continue-on-error: true
+        working-directory: yahoo
+        run: python fetch_div.py
+
+      - name: Jadwal dividen sahamidx
+        continue-on-error: true
+        run: |
+          # Jadwal diambil sekali di folder yahoo, lalu div.json disalin ke carisaham.
+          if ! (cd yahoo && python fetch_sahamidx.py); then
+            echo "::warning::Jadwal dividen sahamidx gagal diambil; data Yahoo/lama dipertahankan."
+          fi
+          if [ -f yahoo/div.json ]; then cp yahoo/div.json carisaham/div.json; fi
+          exit 0
+
+      - name: Aksi korporasi sahamidx (split, right issue, reverse split, RUPS)
+        continue-on-error: true
+        run: |
+          for d in yahoo carisaham; do
+            echo "== $d"
+            if [ -f $d/fetch_corp.py ]; then (cd $d && python fetch_corp.py) || true; else echo "fetch_corp.py belum ada, dilewati"; fi
+          done
+
+      - name: Simpan sementara 1
+        if: always() && steps.siap.outcome == 'success'
+        run: bash "$RUNNER_TEMP/simpan.sh"
+
+      - name: Laporan tahunan dan kuartal Yahoo
+        if: env.LENGKAP == 'true'
+        continue-on-error: true
+        working-directory: yahoo
+        run: python fetch_yahoo.py
+
+      - name: Simpan sementara 2
+        if: always() && steps.siap.outcome == 'success'
+        run: bash "$RUNNER_TEMP/simpan.sh"
+
+      - name: Laporan tahunan carisaham.com
+        if: env.LENGKAP == 'true'
+        continue-on-error: true
+        working-directory: carisaham
+        run: python fetch_carisaham.py
+
+      - name: Simpan jika ada perubahan
+        if: always() && steps.siap.outcome == 'success'
+        run: bash "$RUNNER_TEMP/simpan.sh"
