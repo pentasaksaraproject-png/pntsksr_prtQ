@@ -1,0 +1,35 @@
+name: Daily Brief
+on:
+  schedule:
+    - cron: "7,37 23 * * 0-4"    # 06.07 dan 06.37 WIB, Senin-Jumat
+    - cron: "7,37 0-14 * * 1-5"  # tiap 30 menit, 07.07-21.37 WIB
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: daily-brief
+jobs:
+  brief:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: daily-brief
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/cache@v4
+        with:
+          path: daily-brief/sent.json
+          key: sent-${{ github.run_id }}
+          restore-keys: sent-
+      - run: pip install -r requirements.txt
+      - run: python brief.py
+        env:
+          TICKERS: ${{ vars.TICKERS }}
+          LLM_MODEL: ${{ vars.LLM_MODEL }}
+          LLM_BASE_URL: ${{ vars.LLM_BASE_URL }}
+          LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
+          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
